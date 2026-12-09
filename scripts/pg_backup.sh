@@ -5,6 +5,8 @@
 set -u
 umask 077                                   # backups readable by the owner only
 
+cd / || exit 1                              # never depend on the caller's current folder
+
 retention="${1:-7}"
 backup_root="/var/backups/postgresql"
 stamp=$(date +%Y%m%d_%H%M%S)
