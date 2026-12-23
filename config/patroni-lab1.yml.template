@@ -1,0 +1,65 @@
+scope: pg-lab                 # cluster name, the same on every node
+namespace: /service/
+name: lab1                    # this node's name, different on each node
+
+restapi:
+  listen: 172.26.14.156:8008
+  connect_address: 172.26.14.156:8008
+
+etcd3:
+  hosts: 172.26.14.156:2379
+
+bootstrap:
+  dcs:                        # cluster-wide settings, stored in etcd and shared by all nodes
+    ttl: 30                   # leader lock lease (seconds)
+    loop_wait: 10
+    retry_timeout: 10
+    maximum_lag_on_failover: 1048576   # don't promote a replica more than 1 MB behind
+    failsafe_mode: true       # keep the primary up if etcd is lost but nodes can still reach each other
+    synchronous_mode: true    # Patroni manages synchronous_standby_names
+    postgresql:
+      use_pg_rewind: true
+      use_slots: true
+      parameters:
+        wal_level: replica
+        hot_standby: 'on'
+        max_wal_senders: 10
+        max_replication_slots: 10
+        max_slot_wal_keep_size: 5GB
+        hot_standby_feedback: 'on'
+        archive_mode: 'on'
+        archive_command: 'pgbackrest --stanza=main archive-push %p'
+        shared_buffers: 512MB
+        effective_cache_size: 1GB
+        work_mem: 8MB
+        maintenance_work_mem: 128MB
+        shared_preload_libraries: pg_stat_statements
+        track_io_timing: 'on'
+        log_connections: 'on'
+        log_disconnections: 'on'
+
+postgresql:                   # settings for this node only
+  listen: localhost,172.26.14.156:5432
+  connect_address: 172.26.14.156:5432
+  data_dir: /var/lib/postgresql/17/main
+  config_dir: /etc/postgresql/17/main
+  bin_dir: /usr/lib/postgresql/17/bin
+  pgpass: /var/lib/postgresql/.pgpass_patroni   # Patroni's own file; leaves your .pgpass alone
+  use_unix_socket: true
+  recovery_conf:
+    restore_command: 'pgbackrest --stanza=main archive-get %f "%p"'
+  authentication:
+    superuser:
+      username: postgres      # local socket and peer auth, so no password needed
+    replication:
+      username: replicator
+      password: 'CHANGE_ME'
+    rewind:
+      username: rewind_user
+      password: 'CHANGE_ME'
+
+tags:
+  nofailover: false
+  noloadbalance: false
+  clonefrom: false
+  nosync: false
