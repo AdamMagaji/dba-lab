@@ -2,3 +2,6 @@
 innodb_buffer_pool_size = 384M
 bind-address            = 127.0.0.1
 mysqlx-bind-address     = 127.0.0.1
+slow_query_log  = ON
+long_query_time = 0.5
+log_slow_extra  = ON
