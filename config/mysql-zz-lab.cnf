@@ -1,0 +1,4 @@
+[mysqld]
+innodb_buffer_pool_size = 384M
+bind-address            = 127.0.0.1
+mysqlx-bind-address     = 127.0.0.1
